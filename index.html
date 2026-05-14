@@ -1,1243 +1,1789 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BmoCal — Your Workday, Always Visible</title>
-  <meta name="description" content="A macOS menu bar app that turns your entire workday into a live countdown. Progress bar. Next meeting. Always in view." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BmoCal — Your Workday, Always Visible</title>
+    <meta
+      name="description"
+      content="A macOS menu bar app that turns your entire workday into a live countdown. Progress bar. Next meeting. Always in view." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
 
-    :root {
-      --bg:       #F9F8F5;
-      --bg2:      #F3F2EE;
-      --bg3:      #ECEAE4;
-      --surface:  #FFFFFF;
-      --text:     #0C0D0F;
-      --muted:    #71717A;
-      --border:   rgba(15,15,20,0.08);
-      --accent:   #009E88;
-      --accent-d: #007A6A;
-      --coral:    #E8503A;
-      --gold:     #C49000;
-      --shadow:   0 2px 8px rgba(0,0,0,0.055), 0 8px 28px rgba(0,0,0,0.07);
-    }
+      :root {
+        --bg: #f9f8f5;
+        --bg2: #f3f2ee;
+        --bg3: #eceae4;
+        --surface: #ffffff;
+        --text: #0c0d0f;
+        --muted: #71717a;
+        --border: rgba(15, 15, 20, 0.08);
+        --accent: #009e88;
+        --accent-d: #007a6a;
+        --coral: #e8503a;
+        --gold: #c49000;
+        --shadow:
+          0 2px 8px rgba(0, 0, 0, 0.055), 0 8px 28px rgba(0, 0, 0, 0.07);
+      }
 
-    html { scroll-behavior: smooth; }
+      html {
+        scroll-behavior: smooth;
+      }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Syne', sans-serif;
-      overflow-x: hidden;
-    }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Syne", sans-serif;
+        overflow-x: hidden;
+      }
 
-    /* ══════════════════════════════════════
+      /* ══════════════════════════════════════
        THE BAR — #bar-hero + #bar-nav
     ══════════════════════════════════════ */
 
-    /* Shared bar shell */
-    .bar-shell {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow:
-        0 2px 8px rgba(0,0,0,0.055),
-        0 8px 28px rgba(0,0,0,0.07),
-        0 0 0 1px rgba(0,158,136,0.07),
-        0 12px 48px rgba(0,158,136,0.10);
-    }
+      /* Shared bar shell */
+      .bar-shell {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow:
+          0 2px 8px rgba(0, 0, 0, 0.055),
+          0 8px 28px rgba(0, 0, 0, 0.07),
+          0 0 0 1px rgba(0, 158, 136, 0.07),
+          0 12px 48px rgba(0, 158, 136, 0.1);
+      }
 
-    .bar-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 22px;
-      height: 52px;
-      gap: 12px;
-    }
+      .bar-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+        height: 52px;
+        gap: 12px;
+      }
 
-    /* Mac chrome (left of hero bar) */
-    .mac-left { display: flex; align-items: center; flex-shrink: 0; }
-    .mac-dots { display: flex; align-items: center; gap: 5px; margin-right: 14px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .dot-r { background: #FF5F57; }
-    .dot-y { background: #FFBD2E; }
-    .dot-g { background: #28C840; }
-    .mac-labels { display: flex; gap: 14px; opacity: 0.38; }
-    .mac-labels span { font-size: 13px; font-weight: 600; color: var(--text); }
+      /* Mac chrome (left of hero bar) */
+      .mac-left {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .mac-dots {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-right: 14px;
+      }
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .dot-r {
+        background: #ff5f57;
+      }
+      .dot-y {
+        background: #ffbd2e;
+      }
+      .dot-g {
+        background: #28c840;
+      }
+      .mac-labels {
+        display: flex;
+        gap: 14px;
+        opacity: 0.38;
+      }
+      .mac-labels span {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+      }
 
-    /* Site nav (left of pinned bar) */
-    .nav-left { display: flex; align-items: center; gap: 0; flex-shrink: 0; }
-    .bar-logo {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--accent);
-      text-decoration: none;
-      letter-spacing: -0.3px;
-    }
-    .bar-logo span { color: var(--text); opacity: 0.45; }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      margin-left: 28px;
-    }
-    .nav-links a {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      text-decoration: none;
-      transition: color 0.2s;
-    }
-    .nav-links a:hover { color: var(--text); }
+      /* Site nav (left of pinned bar) */
+      .nav-left {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        flex-shrink: 0;
+      }
+      .bar-logo {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--accent);
+        text-decoration: none;
+        letter-spacing: -0.3px;
+      }
+      .bar-logo span {
+        color: var(--text);
+        opacity: 0.45;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        margin-left: 28px;
+      }
+      .nav-links a {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      .nav-links a:hover {
+        color: var(--text);
+      }
 
-    /* BmoCal chip (center, shared) */
-    .bar-center { flex: 1; display: flex; justify-content: center; }
-    .bmo-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      background: rgba(0,158,136,0.07);
-      border: 1px solid rgba(0,158,136,0.22);
-      border-radius: 100px;
-      padding: 5px 15px;
-      white-space: nowrap;
-      box-shadow: 0 0 0 3px rgba(0,158,136,0.06), 0 4px 16px rgba(0,158,136,0.12);
-    }
-    .chip-bar {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      color: var(--accent);
-      letter-spacing: 0.5px;
-    }
-    .chip-time {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text);
-    }
-    .chip-event {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      color: var(--muted);
-    }
+      /* BmoCal chip (center, shared) */
+      .bar-center {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+      }
+      .bmo-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        background: rgba(0, 158, 136, 0.07);
+        border: 1px solid rgba(0, 158, 136, 0.22);
+        border-radius: 100px;
+        padding: 5px 15px;
+        white-space: nowrap;
+        box-shadow:
+          0 0 0 3px rgba(0, 158, 136, 0.06),
+          0 4px 16px rgba(0, 158, 136, 0.12);
+      }
+      .chip-bar {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--accent);
+        letter-spacing: 0.5px;
+      }
+      .chip-time {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text);
+      }
+      .chip-event {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
 
-    /* Right side */
-    .bar-right { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
-    .bar-clock {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .bar-cta {
-      background: var(--text);
-      color: #fff;
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
-      font-size: 12px;
-      padding: 7px 15px;
-      border-radius: 6px;
-      text-decoration: none;
-      white-space: nowrap;
-      transition: opacity 0.2s;
-    }
-    .bar-cta:hover { opacity: 0.8; }
+      /* Right side */
+      .bar-right {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-shrink: 0;
+      }
+      .bar-clock {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .bar-cta {
+        background: var(--text);
+        color: #fff;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 12px;
+        padding: 7px 15px;
+        border-radius: 6px;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: opacity 0.2s;
+      }
+      .bar-cta:hover {
+        opacity: 0.8;
+      }
 
-    /* ── #bar-hero: in-flow, scrolls with page ── */
-    #bar-hero {
-      width: 560px;
-      max-width: calc(100vw - 48px);
-      margin: 0 auto 56px;
-      position: relative;
-      will-change: opacity;
-      z-index: 2;
-    }
+      /* ── #bar-hero: in-flow, scrolls with page ── */
+      #bar-hero {
+        width: 560px;
+        max-width: calc(100vw - 48px);
+        margin: 0 auto 56px;
+        position: relative;
+        will-change: opacity;
+        z-index: 2;
+      }
 
-    /* ── #bar-nav: fixed at body level, always-on-top ── */
-    #bar-nav {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      box-shadow: 0 1px 0 var(--border);
-      z-index: 500;
-      opacity: 0;
-      pointer-events: none;
-      will-change: opacity, left, width, border-radius;
-    }
+      /* ── #bar-nav: fixed at body level, always-on-top ── */
+      #bar-nav {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 1px 0 var(--border);
+        z-index: 500;
+        opacity: 0;
+        pointer-events: none;
+        will-change: opacity, left, width, border-radius;
+      }
 
-    /* ══════════════════════════════════════
+      /* ══════════════════════════════════════
        HERO
     ══════════════════════════════════════ */
-    .hero {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 72px 24px 80px;
-      text-align: center;
-      position: relative;
-    }
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 72px 24px 80px;
+        text-align: center;
+        position: relative;
+      }
 
-    /* Hero background: dot grid + accent orbs */
-    .hero::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(0,0,0,0.065) 1px, transparent 1px);
-      background-size: 28px 28px;
-      pointer-events: none;
-      z-index: 0;
-    }
-    .hero::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 900px 700px at 15% 40%, rgba(0,158,136,0.14) 0%, transparent 65%),
-        radial-gradient(ellipse 700px 500px at 82% 18%, rgba(232,80,58,0.10) 0%, transparent 60%),
-        radial-gradient(ellipse 550px 400px at 68% 88%, rgba(196,144,0,0.08) 0%, transparent 55%);
-      pointer-events: none;
-      z-index: 0;
-    }
+      /* Hero background: dot grid + accent orbs */
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(
+          rgba(0, 0, 0, 0.065) 1px,
+          transparent 1px
+        );
+        background-size: 28px 28px;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .hero::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(
+            ellipse 900px 700px at 15% 40%,
+            rgba(0, 158, 136, 0.14) 0%,
+            transparent 65%
+          ),
+          radial-gradient(
+            ellipse 700px 500px at 82% 18%,
+            rgba(232, 80, 58, 0.1) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse 550px 400px at 68% 88%,
+            rgba(196, 144, 0, 0.08) 0%,
+            transparent 55%
+          );
+        pointer-events: none;
+        z-index: 0;
+      }
 
-    .hero-body {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      z-index: 2;
-      padding-bottom: 20px;
-    }
+      .hero-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        z-index: 2;
+        padding-bottom: 20px;
+      }
 
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(0,158,136,0.08);
-      border: 1px solid rgba(0,158,136,0.22);
-      border-radius: 100px;
-      padding: 6px 14px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--accent);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      margin-bottom: 28px;
-      animation: fadeUp 0.6s ease both;
-      box-shadow: 0 0 0 3px rgba(0,158,136,0.06), 0 4px 20px rgba(0,158,136,0.14);
-    }
-    .eyebrow::before {
-      content: '';
-      width: 6px; height: 6px;
-      background: var(--accent);
-      border-radius: 50%;
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(0, 158, 136, 0.08);
+        border: 1px solid rgba(0, 158, 136, 0.22);
+        border-radius: 100px;
+        padding: 6px 14px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        color: var(--accent);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 28px;
+        animation: fadeUp 0.6s ease both;
+        box-shadow:
+          0 0 0 3px rgba(0, 158, 136, 0.06),
+          0 4px 20px rgba(0, 158, 136, 0.14);
+      }
+      .eyebrow::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: var(--accent);
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.3;
+        }
+      }
 
-    h1 {
-      font-size: clamp(52px, 7.5vw, 92px);
-      font-weight: 800;
-      line-height: 1.02;
-      letter-spacing: -3px;
-      color: var(--text);
-      margin-bottom: 24px;
-      animation: fadeUp 0.6s 0.1s ease both;
-    }
-    h1 em {
-      font-family: 'Instrument Serif', serif;
-      font-style: italic;
-      font-weight: 400;
-      color: var(--accent);
-      text-shadow: 0 0 40px rgba(0,158,136,0.35), 0 0 80px rgba(0,158,136,0.18);
-    }
+      h1 {
+        font-size: clamp(52px, 7.5vw, 92px);
+        font-weight: 800;
+        line-height: 1.02;
+        letter-spacing: -3px;
+        color: var(--text);
+        margin-bottom: 24px;
+        animation: fadeUp 0.6s 0.1s ease both;
+      }
+      h1 em {
+        font-family: "Instrument Serif", serif;
+        font-style: italic;
+        font-weight: 400;
+        color: var(--accent);
+        text-shadow:
+          0 0 40px rgba(0, 158, 136, 0.35),
+          0 0 80px rgba(0, 158, 136, 0.18);
+      }
 
-    .hero-sub {
-      font-size: 18px;
-      color: var(--muted);
-      max-width: 480px;
-      line-height: 1.65;
-      margin-bottom: 44px;
-      animation: fadeUp 0.6s 0.2s ease both;
-    }
+      .hero-sub {
+        font-size: 18px;
+        color: var(--muted);
+        max-width: 480px;
+        line-height: 1.65;
+        margin-bottom: 44px;
+        animation: fadeUp 0.6s 0.2s ease both;
+      }
 
-    /* Email capture */
-    .email-form {
-      display: flex;
-      border: 1px solid rgba(0,158,136,0.18);
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow:
-        0 2px 8px rgba(0,0,0,0.055),
-        0 8px 32px rgba(0,0,0,0.07),
-        0 0 0 4px rgba(0,158,136,0.07),
-        0 16px 48px rgba(0,158,136,0.12);
-      max-width: 440px;
-      width: 100%;
-      animation: fadeUp 0.6s 0.3s ease both;
-    }
-    .email-form input {
-      flex: 1;
-      background: var(--surface);
-      border: none;
-      outline: none;
-      padding: 14px 18px;
-      font-family: 'Syne', sans-serif;
-      font-size: 14px;
-      color: var(--text);
-    }
-    .email-form input::placeholder { color: var(--muted); }
-    .email-form button {
-      background: var(--text);
-      color: #fff;
-      border: none;
-      padding: 14px 22px;
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: opacity 0.2s;
-    }
-    .email-form button:hover { opacity: 0.8; }
+      /* Email capture */
+      .email-form {
+        display: flex;
+        border: 1px solid rgba(0, 158, 136, 0.18);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow:
+          0 2px 8px rgba(0, 0, 0, 0.055),
+          0 8px 32px rgba(0, 0, 0, 0.07),
+          0 0 0 4px rgba(0, 158, 136, 0.07),
+          0 16px 48px rgba(0, 158, 136, 0.12);
+        max-width: 440px;
+        width: 100%;
+        animation: fadeUp 0.6s 0.3s ease both;
+      }
+      .email-form input {
+        flex: 1;
+        background: var(--surface);
+        border: none;
+        outline: none;
+        padding: 14px 18px;
+        font-family: "Syne", sans-serif;
+        font-size: 14px;
+        color: var(--text);
+      }
+      .email-form input::placeholder {
+        color: var(--muted);
+      }
+      .email-form button {
+        background: var(--text);
+        color: #fff;
+        border: none;
+        padding: 14px 22px;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: opacity 0.2s;
+      }
+      .email-form button:hover {
+        opacity: 0.8;
+      }
 
-    .form-note {
-      margin-top: 11px;
-      font-size: 12px;
-      color: var(--muted);
-      animation: fadeUp 0.6s 0.4s ease both;
-    }
+      .form-note {
+        margin-top: 11px;
+        font-size: 12px;
+        color: var(--muted);
+        animation: fadeUp 0.6s 0.4s ease both;
+      }
 
-    .members-count {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 18px;
-      font-size: 13px;
-      color: var(--muted);
-      animation: fadeUp 0.6s 0.5s ease both;
-    }
-    .members-count strong { color: var(--accent); }
-    .member-avatars { display: flex; }
-    .avatar {
-      width: 24px; height: 24px;
-      border-radius: 50%;
-      border: 2px solid var(--bg);
-      margin-left: -6px;
-      font-size: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg3);
-      color: var(--accent);
-      font-weight: 700;
-    }
-    .avatar:first-child { margin-left: 0; }
+      .members-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 18px;
+        font-size: 13px;
+        color: var(--muted);
+        animation: fadeUp 0.6s 0.5s ease both;
+      }
+      .members-count strong {
+        color: var(--accent);
+      }
+      .member-avatars {
+        display: flex;
+      }
+      .avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid var(--bg);
+        margin-left: -6px;
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg3);
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .avatar:first-child {
+        margin-left: 0;
+      }
 
-    /* Success msg */
-    .success-msg {
-      display: none;
-      background: rgba(0,158,136,0.07);
-      border: 1px solid rgba(0,158,136,0.2);
-      border-radius: 10px;
-      padding: 14px 22px;
-      font-size: 14px;
-      color: var(--accent);
-      text-align: center;
-      font-family: 'JetBrains Mono', monospace;
-    }
+      /* Success msg */
+      .success-msg {
+        display: none;
+        background: rgba(0, 158, 136, 0.07);
+        border: 1px solid rgba(0, 158, 136, 0.2);
+        border-radius: 10px;
+        padding: 14px 22px;
+        font-size: 14px;
+        color: var(--accent);
+        text-align: center;
+        font-family: "JetBrains Mono", monospace;
+      }
 
-    /* Scroll hint */
-    .scroll-hint {
-      position: absolute;
-      bottom: 28px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--muted);
-      opacity: 0.45;
-      animation: scrollBounce 2.5s ease-in-out infinite;
-    }
-    .scroll-hint::after {
-      content: '';
-      width: 1px;
-      height: 32px;
-      background: var(--muted);
-    }
-    @keyframes scrollBounce {
-      0%, 100% { transform: translateX(-50%) translateY(0); }
-      50%       { transform: translateX(-50%) translateY(7px); }
-    }
+      /* Scroll hint */
+      .scroll-hint {
+        position: absolute;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--muted);
+        opacity: 0.45;
+        animation: scrollBounce 2.5s ease-in-out infinite;
+      }
+      .scroll-hint::after {
+        content: "";
+        width: 1px;
+        height: 32px;
+        background: var(--muted);
+      }
+      @keyframes scrollBounce {
+        0%,
+        100% {
+          transform: translateX(-50%) translateY(0);
+        }
+        50% {
+          transform: translateX(-50%) translateY(7px);
+        }
+      }
 
-    /* ══════════════════════════════════════
+      /* ══════════════════════════════════════
        SHARED SECTION STYLES
     ══════════════════════════════════════ */
-    .divider { border: none; border-top: 1px solid var(--border); }
+      .divider {
+        border: none;
+        border-top: 1px solid var(--border);
+      }
 
-    section { padding: 96px 24px; }
+      section {
+        padding: 96px 24px;
+      }
 
-    .container { max-width: 1040px; margin: 0 auto; }
+      .container {
+        max-width: 1040px;
+        margin: 0 auto;
+      }
 
-    .section-label {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 14px;
-    }
+      .section-label {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 14px;
+      }
 
-    .section-title {
-      font-size: clamp(32px, 4vw, 52px);
-      font-weight: 800;
-      letter-spacing: -1.5px;
-      line-height: 1.1;
-      color: var(--text);
-      margin-bottom: 18px;
-    }
-    .section-title em {
-      font-family: 'Instrument Serif', serif;
-      font-style: italic;
-      font-weight: 400;
-      color: var(--accent);
-    }
+      .section-title {
+        font-size: clamp(32px, 4vw, 52px);
+        font-weight: 800;
+        letter-spacing: -1.5px;
+        line-height: 1.1;
+        color: var(--text);
+        margin-bottom: 18px;
+      }
+      .section-title em {
+        font-family: "Instrument Serif", serif;
+        font-style: italic;
+        font-weight: 400;
+        color: var(--accent);
+      }
 
-    .section-sub {
-      font-size: 17px;
-      color: var(--muted);
-      line-height: 1.65;
-      max-width: 520px;
-    }
+      .section-sub {
+        font-size: 17px;
+        color: var(--muted);
+        line-height: 1.65;
+        max-width: 520px;
+      }
 
-    /* Scroll fade-in */
-    .fade-in {
-      opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 0.6s ease, transform 0.6s ease;
-    }
-    .fade-in.visible { opacity: 1; transform: none; }
+      /* Scroll fade-in */
+      .fade-in {
+        opacity: 0;
+        transform: translateY(18px);
+        transition:
+          opacity 0.6s ease,
+          transform 0.6s ease;
+      }
+      .fade-in.visible {
+        opacity: 1;
+        transform: none;
+      }
 
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(22px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(22px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
 
-    /* ── HOW IT WORKS ── */
-    .how-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2px;
-      margin-top: 56px;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    .how-card {
-      background: var(--surface);
-      padding: 40px 32px;
-      transition: background 0.25s, box-shadow 0.25s;
-      position: relative;
-    }
-    .how-card::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 2px;
-      background: linear-gradient(90deg, var(--accent), transparent);
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-    .how-card:hover { background: var(--bg2); }
-    .how-card:hover::before { opacity: 1; }
-    .how-number {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      color: var(--accent);
-      opacity: 0.7;
-      letter-spacing: 1px;
-      margin-bottom: 22px;
-    }
-    .how-icon { font-size: 32px; margin-bottom: 16px; display: block; }
-    .how-card h3 {
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.4px;
-      margin-bottom: 10px;
-      color: var(--text);
-    }
-    .how-card p { font-size: 14px; color: var(--muted); line-height: 1.65; }
+      /* ── HOW IT WORKS ── */
+      .how-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2px;
+        margin-top: 56px;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .how-card {
+        background: var(--surface);
+        padding: 40px 32px;
+        transition:
+          background 0.25s,
+          box-shadow 0.25s;
+        position: relative;
+      }
+      .how-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--accent), transparent);
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .how-card:hover {
+        background: var(--bg2);
+      }
+      .how-card:hover::before {
+        opacity: 1;
+      }
+      .how-number {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        color: var(--accent);
+        opacity: 0.7;
+        letter-spacing: 1px;
+        margin-bottom: 22px;
+      }
+      .how-icon {
+        font-size: 32px;
+        margin-bottom: 16px;
+        display: block;
+      }
+      .how-card h3 {
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.4px;
+        margin-bottom: 10px;
+        color: var(--text);
+      }
+      .how-card p {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.65;
+      }
 
-    /* ── FEATURES ── */
-    .features-section {
-      background: var(--bg2);
-      background-image:
-        radial-gradient(ellipse 1200px 600px at 50% 0%, rgba(0,158,136,0.07) 0%, transparent 60%);
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-    }
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-      margin-top: 52px;
-    }
-    .feature-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 26px 28px;
-      transition: border-color 0.25s, transform 0.25s;
-    }
-    .feature-card:hover {
-      border-color: rgba(0,158,136,0.35);
-      transform: translateY(-3px);
-      box-shadow:
-        0 4px 16px rgba(0,0,0,0.05),
-        0 12px 40px rgba(0,158,136,0.13),
-        0 0 0 1px rgba(0,158,136,0.12);
-    }
-    .feature-card h4 {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.2px;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--text);
-    }
-    .feature-card p { font-size: 14px; color: var(--muted); line-height: 1.6; }
-    .badge {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 9px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      padding: 3px 7px;
-      border-radius: 4px;
-      font-weight: 600;
-    }
-    .badge-live {
-      background: rgba(0,158,136,0.09);
-      color: var(--accent);
-      border: 1px solid rgba(0,158,136,0.2);
-    }
-    .badge-soon {
-      background: rgba(196,144,0,0.08);
-      color: var(--gold);
-      border: 1px solid rgba(196,144,0,0.2);
-    }
+      /* ── FEATURES ── */
+      .features-section {
+        background: var(--bg2);
+        background-image: radial-gradient(
+          ellipse 1200px 600px at 50% 0%,
+          rgba(0, 158, 136, 0.07) 0%,
+          transparent 60%
+        );
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      }
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-top: 52px;
+      }
+      .feature-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 26px 28px;
+        transition:
+          border-color 0.25s,
+          transform 0.25s;
+      }
+      .feature-card:hover {
+        border-color: rgba(0, 158, 136, 0.35);
+        transform: translateY(-3px);
+        box-shadow:
+          0 4px 16px rgba(0, 0, 0, 0.05),
+          0 12px 40px rgba(0, 158, 136, 0.13),
+          0 0 0 1px rgba(0, 158, 136, 0.12);
+      }
+      .feature-card h4 {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.2px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+      }
+      .feature-card p {
+        font-size: 14px;
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .badge {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 9px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 3px 7px;
+        border-radius: 4px;
+        font-weight: 600;
+      }
+      .badge-live {
+        background: rgba(0, 158, 136, 0.09);
+        color: var(--accent);
+        border: 1px solid rgba(0, 158, 136, 0.2);
+      }
+      .badge-soon {
+        background: rgba(196, 144, 0, 0.08);
+        color: var(--gold);
+        border: 1px solid rgba(196, 144, 0, 0.2);
+      }
 
-    /* ── LIFETIME DEAL ── */
-    .deal-section {
-      text-align: center;
-      background-image:
-        radial-gradient(ellipse 800px 500px at 50% 100%, rgba(0,158,136,0.07) 0%, transparent 55%);
-    }
-    .deal-wrapper {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 2px;
-      max-width: 800px;
-      margin: 60px auto 0;
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      overflow: hidden;
-    }
-    .deal-card { background: var(--surface); padding: 44px 36px; }
-    .deal-card.featured {
-      background: linear-gradient(145deg, rgba(0,158,136,0.08), rgba(0,158,136,0.02));
-      border-left: 1px solid rgba(0,158,136,0.2);
-      position: relative;
-      box-shadow:
-        inset 0 1px 0 rgba(0,158,136,0.18),
-        0 8px 48px rgba(0,158,136,0.18),
-        0 2px 12px rgba(0,158,136,0.1);
-    }
-    .deal-featured-badge {
-      position: absolute;
-      top: -1px; left: 50%; transform: translateX(-50%);
-      background: var(--coral);
-      color: #fff;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      padding: 5px 14px;
-      border-radius: 0 0 8px 8px;
-    }
-    .deal-card h3 {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 18px;
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .deal-price {
-      font-size: 56px;
-      font-weight: 800;
-      letter-spacing: -3px;
-      line-height: 1;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-    .deal-price sup {
-      font-size: 22px;
-      font-weight: 600;
-      letter-spacing: 0;
-      vertical-align: top;
-      margin-top: 10px;
-      display: inline-block;
-    }
-    .deal-cycle { font-size: 13px; color: var(--muted); margin-bottom: 26px; }
-    .deal-features { list-style: none; text-align: left; margin-bottom: 28px; }
-    .deal-features li {
-      font-size: 14px;
-      color: var(--muted);
-      padding: 7px 0;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .deal-features li::before {
-      content: '✓';
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-    .btn-primary {
-      display: block;
-      width: 100%;
-      background: var(--text);
-      color: #fff;
-      font-family: 'Syne', sans-serif;
-      font-weight: 700;
-      font-size: 15px;
-      padding: 14px 24px;
-      border-radius: 10px;
-      border: none;
-      cursor: pointer;
-      text-decoration: none;
-      text-align: center;
-      transition: opacity 0.2s, transform 0.2s;
-    }
-    .btn-primary:hover { opacity: 0.82; transform: translateY(-1px); }
-    .btn-secondary {
-      display: block;
-      width: 100%;
-      background: transparent;
-      color: var(--text);
-      font-family: 'Syne', sans-serif;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 14px 24px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      cursor: pointer;
-      text-decoration: none;
-      text-align: center;
-      transition: border-color 0.2s, transform 0.2s;
-    }
-    .btn-secondary:hover { border-color: rgba(0,158,136,0.3); transform: translateY(-1px); }
-    .spots-left {
-      margin-top: 14px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      color: var(--coral);
-      text-align: center;
-    }
-    .spots-bar {
-      height: 3px;
-      background: var(--border);
-      border-radius: 2px;
-      margin-top: 8px;
-      overflow: hidden;
-    }
-    .spots-bar-fill {
-      height: 100%;
-      width: 23%;
-      background: var(--coral);
-      border-radius: 2px;
-    }
+      /* ── LIFETIME DEAL ── */
+      .deal-section {
+        text-align: center;
+        background-image: radial-gradient(
+          ellipse 800px 500px at 50% 100%,
+          rgba(0, 158, 136, 0.07) 0%,
+          transparent 55%
+        );
+      }
+      .deal-wrapper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2px;
+        max-width: 800px;
+        margin: 60px auto 0;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        overflow: hidden;
+      }
+      .deal-card {
+        background: var(--surface);
+        padding: 44px 36px;
+      }
+      .deal-card.featured {
+        background: linear-gradient(
+          145deg,
+          rgba(0, 158, 136, 0.08),
+          rgba(0, 158, 136, 0.02)
+        );
+        border-left: 1px solid rgba(0, 158, 136, 0.2);
+        position: relative;
+        box-shadow:
+          inset 0 1px 0 rgba(0, 158, 136, 0.18),
+          0 8px 48px rgba(0, 158, 136, 0.18),
+          0 2px 12px rgba(0, 158, 136, 0.1);
+      }
+      .deal-featured-badge {
+        position: absolute;
+        top: -1px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--coral);
+        color: #fff;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 5px 14px;
+        border-radius: 0 0 8px 8px;
+      }
+      .deal-card h3 {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 18px;
+        font-family: "JetBrains Mono", monospace;
+      }
+      .deal-price {
+        font-size: 56px;
+        font-weight: 800;
+        letter-spacing: -3px;
+        line-height: 1;
+        margin-bottom: 6px;
+        color: var(--text);
+      }
+      .deal-price sup {
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0;
+        vertical-align: top;
+        margin-top: 10px;
+        display: inline-block;
+      }
+      .deal-cycle {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 26px;
+      }
+      .deal-features {
+        list-style: none;
+        text-align: left;
+        margin-bottom: 28px;
+      }
+      .deal-features li {
+        font-size: 14px;
+        color: var(--muted);
+        padding: 7px 0;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .deal-features li::before {
+        content: "✓";
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+      .btn-primary {
+        display: block;
+        width: 100%;
+        background: var(--text);
+        color: #fff;
+        font-family: "Syne", sans-serif;
+        font-weight: 700;
+        font-size: 15px;
+        padding: 14px 24px;
+        border-radius: 10px;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+      }
+      .btn-primary:hover {
+        opacity: 0.82;
+        transform: translateY(-1px);
+      }
+      .btn-secondary {
+        display: block;
+        width: 100%;
+        background: transparent;
+        color: var(--text);
+        font-family: "Syne", sans-serif;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 14px 24px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        transition:
+          border-color 0.2s,
+          transform 0.2s;
+      }
+      .btn-secondary:hover {
+        border-color: rgba(0, 158, 136, 0.3);
+        transform: translateY(-1px);
+      }
+      .spots-left {
+        margin-top: 14px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--coral);
+        text-align: center;
+      }
+      .spots-bar {
+        height: 3px;
+        background: var(--border);
+        border-radius: 2px;
+        margin-top: 8px;
+        overflow: hidden;
+      }
+      .spots-bar-fill {
+        height: 100%;
+        width: 23%;
+        background: var(--coral);
+        border-radius: 2px;
+      }
 
-    /* ── SUGGEST FEATURES ── */
-    .suggest-section {
-      background: var(--bg2);
-      background-image:
-        radial-gradient(ellipse 900px 500px at 80% 50%, rgba(196,144,0,0.06) 0%, transparent 55%),
-        radial-gradient(ellipse 600px 400px at 10% 80%, rgba(0,158,136,0.06) 0%, transparent 55%);
-      border-top: 1px solid var(--border);
-    }
-    .suggest-inner {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 80px;
-      align-items: start;
-    }
-    .suggest-form-wrapper {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    .suggest-form { padding: 36px; }
-    .form-group { margin-bottom: 18px; }
-    .form-group label {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 8px;
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .form-group input,
-    .form-group textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px 14px;
-      font-family: 'Syne', sans-serif;
-      font-size: 14px;
-      color: var(--text);
-      outline: none;
-      transition: border-color 0.2s;
-      resize: vertical;
-    }
-    .form-group input:focus,
-    .form-group textarea:focus { border-color: rgba(0,158,136,0.4); }
-    .form-group input::placeholder,
-    .form-group textarea::placeholder { color: var(--muted); }
+      /* ── SUGGEST FEATURES ── */
+      .suggest-section {
+        background: var(--bg2);
+        background-image:
+          radial-gradient(
+            ellipse 900px 500px at 80% 50%,
+            rgba(196, 144, 0, 0.06) 0%,
+            transparent 55%
+          ),
+          radial-gradient(
+            ellipse 600px 400px at 10% 80%,
+            rgba(0, 158, 136, 0.06) 0%,
+            transparent 55%
+          );
+        border-top: 1px solid var(--border);
+      }
+      .suggest-inner {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 80px;
+        align-items: start;
+      }
+      .suggest-form-wrapper {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .suggest-form {
+        padding: 36px;
+      }
+      .form-group {
+        margin-bottom: 18px;
+      }
+      .form-group label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+        font-family: "JetBrains Mono", monospace;
+      }
+      .form-group input,
+      .form-group textarea {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 11px 14px;
+        font-family: "Syne", sans-serif;
+        font-size: 14px;
+        color: var(--text);
+        outline: none;
+        transition: border-color 0.2s;
+        resize: vertical;
+      }
+      .form-group input:focus,
+      .form-group textarea:focus {
+        border-color: rgba(0, 158, 136, 0.4);
+      }
+      .form-group input::placeholder,
+      .form-group textarea::placeholder {
+        color: var(--muted);
+      }
 
-    /* ── FOOTER ── */
-    footer {
-      padding: 40px 24px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .footer-logo {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--accent);
-    }
-    .footer-logo span { color: var(--muted); }
-    .footer-right { font-size: 13px; color: var(--muted); }
+      /* ── FOOTER ── */
+      footer {
+        padding: 40px 24px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .footer-logo {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .footer-logo span {
+        color: var(--muted);
+      }
+      .footer-right {
+        font-size: 13px;
+        color: var(--muted);
+      }
 
-    /* ── Dark mode toggle ── */
-    .theme-toggle {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 400;
-      transition: transform 0.2s, background 0.2s;
-      font-size: 20px;
-    }
-    .theme-toggle:hover { transform: scale(1.05); background: var(--bg2); }
-    .theme-toggle:active { transform: scale(0.95); }
+      /* ── Dark mode toggle ── */
+      .theme-toggle {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        z-index: 400;
+        transition:
+          transform 0.2s,
+          background 0.2s;
+        font-size: 20px;
+      }
+      .theme-toggle:hover {
+        transform: scale(1.05);
+        background: var(--bg2);
+      }
+      .theme-toggle:active {
+        transform: scale(0.95);
+      }
 
-    /* ── Dark mode colors ── */
-    html.dark {
-      --bg:       #0C0D0F;
-      --bg2:      #151619;
-      --bg3:      #1F2125;
-      --surface:  #1A1B1F;
-      --text:     #F9F8F5;
-      --muted:    #8E8E96;
-      --border:   rgba(245,245,250,0.1);
-      --shadow:   0 2px 8px rgba(0,0,0,0.4), 0 8px 28px rgba(0,0,0,0.5);
-    }
-    html.dark .hero::after {
-      background:
-        radial-gradient(ellipse 900px 700px at 15% 40%, rgba(0,158,136,0.20) 0%, transparent 65%),
-        radial-gradient(ellipse 700px 500px at 82% 18%, rgba(232,80,58,0.14) 0%, transparent 60%),
-        radial-gradient(ellipse 550px 400px at 68% 88%, rgba(196,144,0,0.11) 0%, transparent 55%);
-    }
-    html.dark h1 em {
-      text-shadow: 0 0 40px rgba(0,158,136,0.5), 0 0 80px rgba(0,158,136,0.28);
-    }
-    html.dark .bar-shell {
-      box-shadow:
-        0 2px 8px rgba(0,0,0,0.4),
-        0 8px 28px rgba(0,0,0,0.5),
-        0 0 0 1px rgba(0,158,136,0.1),
-        0 12px 48px rgba(0,158,136,0.15);
-    }
-    html.dark .deal-card.featured {
-      box-shadow:
-        inset 0 1px 0 rgba(0,158,136,0.22),
-        0 8px 48px rgba(0,158,136,0.28),
-        0 2px 12px rgba(0,158,136,0.16);
-    }
-    html.dark .feature-card:hover {
-      box-shadow:
-        0 4px 16px rgba(0,0,0,0.2),
-        0 12px 40px rgba(0,158,136,0.2),
-        0 0 0 1px rgba(0,158,136,0.18);
-    }
+      /* ── Dark mode colors ── */
+      html.dark {
+        --bg: #0c0d0f;
+        --bg2: #151619;
+        --bg3: #1f2125;
+        --surface: #1a1b1f;
+        --text: #f9f8f5;
+        --muted: #8e8e96;
+        --border: rgba(245, 245, 250, 0.1);
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.5);
+      }
+      html.dark .hero::after {
+        background:
+          radial-gradient(
+            ellipse 900px 700px at 15% 40%,
+            rgba(0, 158, 136, 0.2) 0%,
+            transparent 65%
+          ),
+          radial-gradient(
+            ellipse 700px 500px at 82% 18%,
+            rgba(232, 80, 58, 0.14) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse 550px 400px at 68% 88%,
+            rgba(196, 144, 0, 0.11) 0%,
+            transparent 55%
+          );
+      }
+      html.dark h1 em {
+        text-shadow:
+          0 0 40px rgba(0, 158, 136, 0.5),
+          0 0 80px rgba(0, 158, 136, 0.28);
+      }
+      html.dark .bar-shell {
+        box-shadow:
+          0 2px 8px rgba(0, 0, 0, 0.4),
+          0 8px 28px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(0, 158, 136, 0.1),
+          0 12px 48px rgba(0, 158, 136, 0.15);
+      }
+      html.dark .deal-card.featured {
+        box-shadow:
+          inset 0 1px 0 rgba(0, 158, 136, 0.22),
+          0 8px 48px rgba(0, 158, 136, 0.28),
+          0 2px 12px rgba(0, 158, 136, 0.16);
+      }
+      html.dark .feature-card:hover {
+        box-shadow:
+          0 4px 16px rgba(0, 0, 0, 0.2),
+          0 12px 40px rgba(0, 158, 136, 0.2),
+          0 0 0 1px rgba(0, 158, 136, 0.18);
+      }
 
-    /* ── Responsive ── */
-    @media (max-width: 768px) {
-      #bar-hero { width: calc(100vw - 32px); }
-      .mac-labels { display: none; }
-      .how-grid { grid-template-columns: 1fr; }
-      .features-grid { grid-template-columns: 1fr; }
-      .deal-wrapper { grid-template-columns: 1fr; }
-      .suggest-inner { grid-template-columns: 1fr; gap: 40px; }
-      footer { flex-direction: column; gap: 12px; text-align: center; }
-    }
-  </style>
-</head>
-<body>
-
-  <!-- ═══════════════════════════════════════════
+      /* ── Responsive ── */
+      @media (max-width: 768px) {
+        #bar-hero {
+          width: calc(100vw - 32px);
+        }
+        .mac-labels {
+          display: none;
+        }
+        .how-grid {
+          grid-template-columns: 1fr;
+        }
+        .features-grid {
+          grid-template-columns: 1fr;
+        }
+        .deal-wrapper {
+          grid-template-columns: 1fr;
+        }
+        .suggest-inner {
+          grid-template-columns: 1fr;
+          gap: 40px;
+        }
+        footer {
+          flex-direction: column;
+          gap: 12px;
+          text-align: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ═══════════════════════════════════════════
        #bar-nav — fixed at body level.
        Hidden on load. GSAP reveals it when
        #bar-hero scrolls to viewport top.
   ═══════════════════════════════════════════ -->
-  <div id="bar-nav">
-    <div class="bar-inner">
-      <div class="nav-left">
-        <a href="#" class="bar-logo">Bmo<span>Cal</span></a>
-        <div class="nav-links">
-          <a href="#how">How it works</a>
-          <a href="#features">Features</a>
-          <a href="#deal">Pricing</a>
-        </div>
-      </div>
-      <div class="bar-center">
-        <div class="bmo-chip">
-          <span class="chip-bar" id="nav-chip-bar">██████░░░░</span>
-          <span class="chip-time" id="nav-chip-time">3h45m</span>
-          <span class="chip-event">· Standup 12m</span>
-        </div>
-      </div>
-      <div class="bar-right">
-        <span class="bar-clock" id="nav-clock"></span>
-        <a href="#early-access" class="bar-cta">Get Early Access</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- ═══════════════════════════════════════════
-       HERO
-  ═══════════════════════════════════════════ -->
-  <section class="hero">
-
-    <!-- #bar-hero — scrolls naturally, triggers animation -->
-    <div id="bar-hero" class="bar-shell">
+    <div id="bar-nav">
       <div class="bar-inner">
-        <div class="mac-left">
-          <div class="mac-dots">
-            <span class="dot dot-r"></span>
-            <span class="dot dot-y"></span>
-            <span class="dot dot-g"></span>
-          </div>
-          <div class="mac-labels">
-            <span>Finder</span>
-            <span>File</span>
-            <span>Edit</span>
-            <span>View</span>
+        <div class="nav-left">
+          <a href="#" class="bar-logo">Bmo<span>Cal</span></a>
+          <div class="nav-links">
+            <a href="#how">How it works</a>
+            <a href="#features">Features</a>
+            <a href="#deal">Pricing</a>
           </div>
         </div>
         <div class="bar-center">
           <div class="bmo-chip">
-            <span class="chip-bar" id="hero-chip-bar">██████░░░░</span>
-            <span class="chip-time" id="hero-chip-time">3h45m</span>
+            <span class="chip-bar" id="nav-chip-bar">██████░░░░</span>
+            <span class="chip-time" id="nav-chip-time">3h45m</span>
             <span class="chip-event">· Standup 12m</span>
           </div>
         </div>
         <div class="bar-right">
-          <span class="bar-clock" id="hero-clock"></span>
+          <span class="bar-clock" id="nav-clock"></span>
+          <a href="#early-access" class="bar-cta">Get Early Access</a>
         </div>
       </div>
     </div>
 
-    <!-- Hero text -->
-    <div class="hero-body">
-      <div class="eyebrow">macOS Menu Bar · Calendar-Aware · Free Beta</div>
-      <h1>Your workday,<br /><em>always visible</em></h1>
-      <p class="hero-sub">
-        BmoCal lives in your menu bar and turns your entire workday into a live countdown — with your next calendar event always one glance away.
-      </p>
-      <div id="early-access">
-        <form class="email-form" id="hero-form" onsubmit="handleSignup(event)">
-          <input type="email" placeholder="your@email.com" required />
-          <button type="submit">Join Early Access</button>
-        </form>
-        <div class="success-msg" id="hero-success">
-          ✓ You're on the list — we'll ping you when BmoCal launches.
-        </div>
-        <p class="form-note">No spam. Unsubscribe anytime. macOS only.</p>
-        <div class="members-count">
-          <div class="member-avatars">
-            <div class="avatar">K</div>
-            <div class="avatar">S</div>
-            <div class="avatar">M</div>
-            <div class="avatar">+</div>
+    <!-- ═══════════════════════════════════════════
+       HERO
+  ═══════════════════════════════════════════ -->
+    <section class="hero">
+      <!-- #bar-hero — scrolls naturally, triggers animation -->
+      <div id="bar-hero" class="bar-shell">
+        <div class="bar-inner">
+          <div class="mac-left">
+            <div class="mac-dots">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <div class="mac-labels">
+              <span>Finder</span>
+              <span>File</span>
+              <span>Edit</span>
+              <span>View</span>
+            </div>
           </div>
-          <span>Join <strong>247</strong> early members already signed up</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="scroll-hint">scroll</div>
-  </section>
-
-  <hr class="divider" />
-
-  <!-- HOW IT WORKS -->
-  <section id="how">
-    <div class="container">
-      <div class="section-label fade-in">How it works</div>
-      <h2 class="section-title fade-in">Set it once.<br /><em>Forget it never.</em></h2>
-      <p class="section-sub fade-in">BmoCal reads your calendar and shows exactly what matters — right in your menu bar, all day.</p>
-      <div class="how-grid fade-in">
-        <div class="how-card">
-          <div class="how-number">01 / INSTALL</div>
-          <span class="how-icon">📥</span>
-          <h3>Drop it in your menu bar</h3>
-          <p>Download, open, allow Calendar access. BmoCal appears instantly — no setup wizard, no account required.</p>
-        </div>
-        <div class="how-card">
-          <div class="how-number">02 / CONNECT</div>
-          <span class="how-icon">📅</span>
-          <h3>It reads your calendar</h3>
-          <p>BmoCal pulls from your macOS Calendar — iCloud, Google, Exchange, all of them — and finds your next event automatically.</p>
-        </div>
-        <div class="how-card">
-          <div class="how-number">03 / WORK</div>
-          <span class="how-icon">⏱</span>
-          <h3>Watch your day unfold</h3>
-          <p>The progress bar fills as your workday progresses. Your next event counts down. You stay in flow.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <hr class="divider" />
-
-  <!-- FEATURES -->
-  <section class="features-section" id="features">
-    <div class="container">
-      <div class="section-label fade-in">What's included</div>
-      <h2 class="section-title fade-in">Built to get out<br /><em>of your way.</em></h2>
-      <div class="features-grid fade-in">
-        <div class="feature-card">
-          <h4>Workday Progress Bar <span class="badge badge-live">Live</span></h4>
-          <p>A 10-block Unicode progress bar fills across your 9–6 workday. At a glance you know exactly where you are in the day.</p>
-        </div>
-        <div class="feature-card">
-          <h4>Next Event Countdown <span class="badge badge-live">Live</span></h4>
-          <p>Always shows your next calendar event and exactly how many minutes away it is. No popover needed.</p>
-        </div>
-        <div class="feature-card">
-          <h4>Event Flash Alert <span class="badge badge-live">Live</span></h4>
-          <p>The menu bar icon pulses when your next event is 15 minutes away. A gentle, non-intrusive reminder you can't miss.</p>
-        </div>
-        <div class="feature-card">
-          <h4>Full Calendar Popover <span class="badge badge-live">Live</span></h4>
-          <p>Click the menu bar item to see all your upcoming events for today in a clean, minimal list.</p>
-        </div>
-        <div class="feature-card">
-          <h4>Custom Work Hours <span class="badge badge-soon">Coming Soon</span></h4>
-          <p>Set your own start and end time. Whether you're a 7am riser or a 10–7 night owl, BmoCal adapts to your schedule.</p>
-        </div>
-        <div class="feature-card">
-          <h4>Multiple Schedules <span class="badge badge-soon">Coming Soon</span></h4>
-          <p>Save work schedule presets — office days, WFH days, deep work days — and switch between them in one click.</p>
-        </div>
-        <div class="feature-card">
-          <h4>Break Reminders <span class="badge badge-soon">Coming Soon</span></h4>
-          <p>Set recurring nudges to stretch, hydrate, or step away from the screen. BmoCal keeps you sane, not just productive.</p>
-        </div>
-        <div class="feature-card">
-          <h4>Weekly Digest <span class="badge badge-soon">Coming Soon</span></h4>
-          <p>A Friday summary of how your week looked — meeting load, focus time, and how close you stayed to your intended schedule.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <hr class="divider" />
-
-  <!-- LIFETIME DEAL -->
-  <section class="deal-section" id="deal">
-    <div class="container">
-      <div class="section-label fade-in">Founding Member Offer</div>
-      <h2 class="section-title fade-in">Get it <em>forever</em><br />for the price of a lunch.</h2>
-      <p class="section-sub fade-in" style="margin: 0 auto;">The first 100 people to support BmoCal get lifetime access at a fixed price. No subscriptions, ever.</p>
-      <div class="deal-wrapper fade-in">
-        <div class="deal-card">
-          <h3>Monthly</h3>
-          <div class="deal-price"><sup>$</sup>4<span style="font-size:32px;">.99</span></div>
-          <p class="deal-cycle">per month · cancel anytime</p>
-          <ul class="deal-features">
-            <li>All current features</li>
-            <li>All future features</li>
-            <li>Priority support</li>
-          </ul>
-          <a href="#early-access" class="btn-secondary">Join waitlist first</a>
-        </div>
-        <div class="deal-card featured">
-          <div class="deal-featured-badge">🔥 Founding Member</div>
-          <h3>Lifetime</h3>
-          <div class="deal-price" style="color:var(--accent)"><sup>$</sup>19</div>
-          <p class="deal-cycle">one-time · yours forever</p>
-          <ul class="deal-features">
-            <li>All current features</li>
-            <li>All future features · forever</li>
-            <li>Founding member badge</li>
-            <li>Direct line to the roadmap</li>
-            <li>Vote on upcoming features</li>
-          </ul>
-          <!-- Replace with your Gumroad link -->
-          <a href="#early-access" class="btn-primary">Claim Lifetime Deal →</a>
-          <div class="spots-left">
-            <span>⚡ 77 of 100 founding spots remaining</span>
-            <div class="spots-bar"><div class="spots-bar-fill"></div></div>
+          <div class="bar-center">
+            <div class="bmo-chip">
+              <span class="chip-bar" id="hero-chip-bar">██████░░░░</span>
+              <span class="chip-time" id="hero-chip-time">3h45m</span>
+              <span class="chip-event">· Standup 12m</span>
+            </div>
+          </div>
+          <div class="bar-right">
+            <span class="bar-clock" id="hero-clock"></span>
           </div>
         </div>
       </div>
-    </div>
-  </section>
 
-  <hr class="divider" />
-
-  <!-- SUGGEST FEATURES -->
-  <section class="suggest-section">
-    <div class="container">
-      <div class="suggest-inner">
-        <div>
-          <div class="section-label fade-in">Shape the roadmap</div>
-          <h2 class="section-title fade-in">What should<br /><em>BmoCal</em> do next?</h2>
-          <p class="section-sub fade-in" style="margin-bottom:28px;">
-            BmoCal is built in public. Your suggestions directly influence what gets built next. Drop any idea — even a rough one.
-          </p>
-          <div class="fade-in" style="display:flex;flex-direction:column;gap:12px;">
-            <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);">
-              <span style="color:var(--accent);font-size:16px;">✦</span> Every suggestion is read personally
+      <!-- Hero text -->
+      <div class="hero-body">
+        <div class="eyebrow">macOS Menu Bar · Calendar-Aware · Free Beta</div>
+        <h1>Never get caught<br /><em>mid-task again</em></h1>
+        <p class="hero-sub">
+          BmoCal puts your next meeting countdown in your menu bar —
+          permanently. Glance up, see exactly how much time you have, and never
+          scramble to join a call you forgot was starting.
+        </p>
+        <div id="early-access">
+          <form
+            class="email-form"
+            id="hero-form"
+            onsubmit="handleSignup(event)">
+            <input type="email" placeholder="your@email.com" required />
+            <button type="submit">Join Early Access</button>
+          </form>
+          <div class="success-msg" id="hero-success">
+            ✓ You're on the list — we'll ping you when BmoCal launches.
+          </div>
+          <p class="form-note">No spam. One ping when we launch. macOS only.</p>
+          <div class="members-count">
+            <div class="member-avatars">
+              <div class="avatar">K</div>
+              <div class="avatar">S</div>
+              <div class="avatar">M</div>
+              <div class="avatar">+</div>
             </div>
-            <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);">
-              <span style="color:var(--accent);font-size:16px;">✦</span> Top requests get built first
-            </div>
-            <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted);">
-              <span style="color:var(--accent);font-size:16px;">✦</span> You get credit in the release notes
-            </div>
+            <span
+              >Join <strong>247</strong> early members already signed up</span
+            >
           </div>
         </div>
-        <div class="suggest-form-wrapper fade-in">
-          <div class="suggest-form">
-            <form id="suggest-form" onsubmit="handleSuggest(event)">
-              <div class="form-group">
-                <label>Your idea</label>
-                <textarea placeholder="e.g. Show a Pomodoro timer mode alongside the workday bar..." rows="4" required></textarea>
+      </div>
+
+      <div class="scroll-hint">scroll</div>
+    </section>
+
+    <hr class="divider" />
+    <section style="padding: 72px 24px; text-align: center">
+      <div class="container" style="max-width: 640px">
+        <div class="section-label fade-in">Sound familiar?</div>
+        <h2 class="section-title fade-in" style="margin-bottom: 32px">
+          BmoCal is for you if<br /><em>any of these sting.</em>
+        </h2>
+        <ul
+          class="fade-in"
+          style="
+            list-style: none;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+          ">
+          <li
+            style="
+              display: flex;
+              gap: 14px;
+              align-items: flex-start;
+              font-size: 15px;
+              color: var(--muted);
+              line-height: 1.6;
+            ">
+            <span style="color: var(--coral); flex-shrink: 0; margin-top: 2px"
+              >✕</span
+            >
+            You've joined a Zoom call 3 minutes late because you were deep in a
+            doc.
+          </li>
+          <li
+            style="
+              display: flex;
+              gap: 14px;
+              align-items: flex-start;
+              font-size: 15px;
+              color: var(--muted);
+              line-height: 1.6;
+            ">
+            <span style="color: var(--coral); flex-shrink: 0; margin-top: 2px"
+              >✕</span
+            >
+            You rely on notification banners that disappear before you act on
+            them.
+          </li>
+          <li
+            style="
+              display: flex;
+              gap: 14px;
+              align-items: flex-start;
+              font-size: 15px;
+              color: var(--muted);
+              line-height: 1.6;
+            ">
+            <span style="color: var(--coral); flex-shrink: 0; margin-top: 2px"
+              >✕</span
+            >
+            You check the clock obsessively during focus sessions just to not
+            lose track of time.
+          </li>
+          <li
+            style="
+              display: flex;
+              gap: 14px;
+              align-items: flex-start;
+              font-size: 15px;
+              color: var(--muted);
+              line-height: 1.6;
+            ">
+            <span style="color: var(--coral); flex-shrink: 0; margin-top: 2px"
+              >✕</span
+            >
+            You've started a deep task 40 minutes before a meeting and had to
+            cut it off mid-thought.
+          </li>
+        </ul>
+        <p
+          class="fade-in"
+          style="
+            margin-top: 32px;
+            font-size: 16px;
+            color: var(--text);
+            font-weight: 600;
+          ">
+          BmoCal fixes this with one number, always visible, zero effort.
+        </p>
+        <a
+          href="#deal"
+          class="btn-primary fade-in"
+          style="
+            display: inline-block;
+            margin-top: 24px;
+            width: auto;
+            padding: 14px 36px;
+          ">
+          See pricing →
+        </a>
+      </div>
+    </section>
+    <hr class="divider" />
+
+    <!-- HOW IT WORKS -->
+    <section id="how">
+      <div class="container">
+        <div class="section-label fade-in">How it works</div>
+        <h2 class="section-title fade-in">
+          Install once.<br /><em>Never miss one again.</em>
+        </h2>
+        <p class="section-sub fade-in">
+          BmoCal reads your calendar and puts the one number that matters — time
+          until your next meeting — permanently in your menu bar.
+        </p>
+        <div class="how-grid fade-in">
+          <div class="how-card">
+            <div class="how-number">01 / INSTALL</div>
+            <span class="how-icon">📥</span>
+            <h3>Drop it in your menu bar</h3>
+            <p>
+              Download, open, allow Calendar access. BmoCal appears in 30
+              seconds — no setup wizard, no account required.
+            </p>
+          </div>
+          <div class="how-card">
+            <div class="how-number">02 / CONNECT</div>
+            <span class="how-icon">📅</span>
+            <h3>It reads your calendar</h3>
+            <p>
+              BmoCal pulls from macOS Calendar — iCloud, Google, Exchange, all
+              of them — and locks onto your next event automatically.
+            </p>
+          </div>
+          <div class="how-card">
+            <div class="how-number">03 / WORK</div>
+            <span class="how-icon">⏱</span>
+            <h3>Stay in flow, not in panic</h3>
+            <p>
+              Your next meeting counts down in the menu bar all day. No
+              tab-switching. No missed alerts. Just a number you can trust.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- FEATURES -->
+    <section class="features-section" id="features">
+      <div class="container">
+        <div class="section-label fade-in">What's included</div>
+        <h2 class="section-title fade-in">
+          Everything you need<br /><em>to own your day.</em>
+        </h2>
+        <div class="features-grid fade-in">
+          <div class="feature-card">
+            <h4>
+              Day Progress Circle Widget
+              <span class="badge badge-live">New</span>
+            </h4>
+            <p>
+              A circular clock widget shows your workday as a progress ring —
+              time markers around the edge, a live arc filling as hours pass,
+              and your current status in the center. Put it on your desktop and
+              know exactly where you are in the day without touching your phone.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h4>
+              Next Meeting Countdown <span class="badge badge-live">Live</span>
+            </h4>
+            <p>
+              Your next calendar event and the minutes until it starts — always
+              visible in your menu bar, always accurate. You'll know the moment
+              you glance up whether you have 5 minutes or 45.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h4>
+              Workday Progress Bar <span class="badge badge-live">Live</span>
+            </h4>
+            <p>
+              A 10-block progress bar fills across your workday. See at a glance
+              whether you're a third done or two-thirds through — without
+              looking at the clock.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h4>
+              15-Minute Flash Alert <span class="badge badge-live">Live</span>
+            </h4>
+            <p>
+              The menu bar icon pulses when your next event is 15 minutes away.
+              Subtle enough not to break focus, hard enough to ignore that
+              you'll actually wrap up in time.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h4>
+              Custom Work Hours
+              <span class="badge badge-soon">Coming Soon</span>
+            </h4>
+            <p>
+              Set your own start and end time. Whether you're a 7am riser or a
+              10–7 night owl, BmoCal adapts to your schedule.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h4>
+              Multiple Schedules
+              <span class="badge badge-soon">Coming Soon</span>
+            </h4>
+            <p>
+              Save work schedule presets — office days, WFH days, deep work days
+              — and switch between them in one click.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h4>
+              Break Reminders <span class="badge badge-soon">Coming Soon</span>
+            </h4>
+            <p>
+              Set recurring nudges to stretch, hydrate, or step away from the
+              screen. BmoCal keeps you sane, not just productive.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h4>
+              Weekly Digest <span class="badge badge-soon">Coming Soon</span>
+            </h4>
+            <p>
+              A Friday summary of how your week looked — meeting load, focus
+              time, and how close you stayed to your intended schedule.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+    <!-- SOCIAL PROOF STRIP -->
+    <section
+      style="
+        padding: 32px 24px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg2);
+      ">
+      <div
+        class="container"
+        style="
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 20px;
+        ">
+        <p
+          style="
+            font-family: &quot;JetBrains Mono&quot;, monospace;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--muted);
+          ">
+          What early testers say
+        </p>
+        <div
+          style="
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            width: 100%;
+          ">
+          <!-- Quote 1 -->
+          <div
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 12px;
+              padding: 22px 24px;
+            ">
+            <p
+              style="
+                font-size: 14px;
+                color: var(--text);
+                line-height: 1.65;
+                margin-bottom: 16px;
+              ">
+              "I used to set a phone alarm before every meeting. BmoCal killed
+              that habit in day one."
+            </p>
+            <p
+              style="
+                font-size: 12px;
+                color: var(--muted);
+                font-family: &quot;JetBrains Mono&quot;, monospace;
+              ">
+              — @early_tester_1 · Designer
+            </p>
+          </div>
+          <!-- Quote 2 -->
+          <div
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 12px;
+              padding: 22px 24px;
+            ">
+            <p
+              style="
+                font-size: 14px;
+                color: var(--text);
+                line-height: 1.65;
+                margin-bottom: 16px;
+              ">
+              "The progress bar alone changed how I plan my mornings. I can see
+              the day draining and it keeps me honest."
+            </p>
+            <p
+              style="
+                font-size: 12px;
+                color: var(--muted);
+                font-family: &quot;JetBrains Mono&quot;, monospace;
+              ">
+              — @early_tester_2 · Engineer
+            </p>
+          </div>
+          <!-- Quote 3 -->
+          <div
+            style="
+              background: var(--surface);
+              border: 1px solid var(--border);
+              border-radius: 12px;
+              padding: 22px 24px;
+            ">
+            <p
+              style="
+                font-size: 14px;
+                color: var(--text);
+                line-height: 1.65;
+                margin-bottom: 16px;
+              ">
+              "It's the first menu bar app I've kept running for more than a
+              week. Simple, accurate, invisible when you don't need it."
+            </p>
+            <p
+              style="
+                font-size: 12px;
+                color: var(--muted);
+                font-family: &quot;JetBrains Mono&quot;, monospace;
+              ">
+              — @early_tester_3 · PM
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- SUGGEST FEATURES -->
+    <section class="suggest-section">
+      <div class="container">
+        <div class="suggest-inner">
+          <div>
+            <div class="section-label fade-in">Shape the roadmap</div>
+            <h2 class="section-title fade-in">
+              What should<br /><em>BmoCal</em> do next?
+            </h2>
+            <p class="section-sub fade-in" style="margin-bottom: 28px">
+              BmoCal is built in public. Your suggestions directly influence
+              what gets built next. Drop any idea — even a rough one.
+            </p>
+            <div
+              class="fade-in"
+              style="display: flex; flex-direction: column; gap: 12px">
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  font-size: 14px;
+                  color: var(--muted);
+                ">
+                <span style="color: var(--accent); font-size: 16px">✦</span>
+                Every suggestion is read personally
               </div>
-              <div class="form-group">
-                <label>Email (optional)</label>
-                <input type="email" placeholder="we'll credit you when it ships" />
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  font-size: 14px;
+                  color: var(--muted);
+                ">
+                <span style="color: var(--accent); font-size: 16px">✦</span> Top
+                requests get built first
               </div>
-              <button type="submit" class="btn-primary">Send suggestion →</button>
-            </form>
-            <div class="success-msg" id="suggest-success" style="margin-top:14px;">
-              ✓ Got it — thank you. We read every single one.
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  gap: 12px;
+                  font-size: 14px;
+                  color: var(--muted);
+                ">
+                <span style="color: var(--accent); font-size: 16px">✦</span> You
+                get credit in the release notes
+              </div>
+            </div>
+          </div>
+          <div class="suggest-form-wrapper fade-in">
+            <div class="suggest-form">
+              <form id="suggest-form" onsubmit="handleSuggest(event)">
+                <div class="form-group">
+                  <label>Your idea</label>
+                  <textarea
+                    placeholder="e.g. Show a Pomodoro timer mode alongside the workday bar..."
+                    rows="4"
+                    required></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Email (optional)</label>
+                  <input
+                    type="email"
+                    placeholder="we'll credit you when it ships" />
+                </div>
+                <button type="submit" class="btn-primary">
+                  Send suggestion →
+                </button>
+              </form>
+              <div
+                class="success-msg"
+                id="suggest-success"
+                style="margin-top: 14px">
+                ✓ Got it — thank you. We read every single one.
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- FOOTER -->
-  <footer>
-    <div class="footer-logo">Bmo<span>Cal</span></div>
-    <div class="footer-right">Built for people who care where their day goes. macOS only.</div>
-  </footer>
+    <!-- FOOTER -->
+    <footer>
+      <div class="footer-logo">Bmo<span>Cal</span></div>
+      <div class="footer-right">
+        For people who've been late to one meeting too many. macOS only.
+      </div>
+    </footer>
 
-  <!-- Theme toggle -->
-  <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode">
-    <span id="theme-icon">🌙</span>
-  </button>
+    <!-- Theme toggle -->
+    <button
+      class="theme-toggle"
+      id="theme-toggle"
+      aria-label="Toggle dark mode"
+      title="Toggle dark mode">
+      <span id="theme-icon">🌙</span>
+    </button>
 
-  <script>
-    gsap.registerPlugin(ScrollTrigger);
+    <script>
+      gsap.registerPlugin(ScrollTrigger);
 
-    // ── Dark mode toggle ────────────────────────────────────
-    const html = document.documentElement;
-    const themeToggle = document.getElementById('theme-toggle');
-    const themeIcon = document.getElementById('theme-icon');
+      // ── Dark mode toggle ────────────────────────────────────
+      const html = document.documentElement;
+      const themeToggle = document.getElementById("theme-toggle");
+      const themeIcon = document.getElementById("theme-icon");
 
-    // Check localStorage or system preference
-    const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isDark = savedTheme === 'dark' || (savedTheme === null && prefersDark);
+      // Check localStorage or system preference
+      const savedTheme = localStorage.getItem("theme");
+      const prefersDark = window.matchMedia(
+        "(prefers-color-scheme: dark)",
+      ).matches;
+      const isDark =
+        savedTheme === "dark" || (savedTheme === null && prefersDark);
 
-    if (isDark) {
-      html.classList.add('dark');
-      themeIcon.textContent = '☀️';
-    }
+      if (isDark) {
+        html.classList.add("dark");
+        themeIcon.textContent = "☀️";
+      }
 
-    themeToggle.addEventListener('click', () => {
-      html.classList.toggle('dark');
-      const isDarkMode = html.classList.contains('dark');
-      themeIcon.textContent = isDarkMode ? '☀️' : '🌙';
-      localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
-    });
+      themeToggle.addEventListener("click", () => {
+        html.classList.toggle("dark");
+        const isDarkMode = html.classList.contains("dark");
+        themeIcon.textContent = isDarkMode ? "☀️" : "🌙";
+        localStorage.setItem("theme", isDarkMode ? "dark" : "light");
+      });
 
-    // ── Live clock + progress bar (both bars) ──────────────
-    function updateLive() {
-      const now = new Date();
-      const h12  = now.getHours() % 12 || 12;
-      const m    = String(now.getMinutes()).padStart(2, '0');
-      const ap   = now.getHours() >= 12 ? 'PM' : 'AM';
-      const time = `${h12}:${m} ${ap}`;
+      // ── Live clock + progress bar (both bars) ──────────────
+      function updateLive() {
+        const now = new Date();
+        const h12 = now.getHours() % 12 || 12;
+        const m = String(now.getMinutes()).padStart(2, "0");
+        const ap = now.getHours() >= 12 ? "PM" : "AM";
+        const time = `${h12}:${m} ${ap}`;
 
-      document.getElementById('hero-clock').textContent = time;
-      document.getElementById('nav-clock').textContent  = time;
+        document.getElementById("hero-clock").textContent = time;
+        document.getElementById("nav-clock").textContent = time;
 
-      const startH = 9, endH = 18;
-      const elapsed  = (now.getHours() - startH) * 3600 + now.getMinutes() * 60 + now.getSeconds();
-      const total    = (endH - startH) * 3600;
-      const progress = Math.max(0, Math.min(1, elapsed / total));
-      const filled   = Math.round(progress * 10);
-      const barStr   = '█'.repeat(filled) + '░'.repeat(10 - filled);
+        const startH = 9,
+          endH = 18;
+        const elapsed =
+          (now.getHours() - startH) * 3600 +
+          now.getMinutes() * 60 +
+          now.getSeconds();
+        const total = (endH - startH) * 3600;
+        const progress = Math.max(0, Math.min(1, elapsed / total));
+        const filled = Math.round(progress * 10);
+        const barStr = "█".repeat(filled) + "░".repeat(10 - filled);
 
-      const remSecs = Math.max(0, total - elapsed);
-      const rh = Math.floor(remSecs / 3600);
-      const rm = Math.floor((remSecs % 3600) / 60);
-      const remStr = rh > 0 ? `${rh}h${String(rm).padStart(2,'0')}m` : `${rm}m`;
+        const remSecs = Math.max(0, total - elapsed);
+        const rh = Math.floor(remSecs / 3600);
+        const rm = Math.floor((remSecs % 3600) / 60);
+        const remStr =
+          rh > 0 ? `${rh}h${String(rm).padStart(2, "0")}m` : `${rm}m`;
 
-      ['hero-chip-bar',  'nav-chip-bar' ].forEach(id => document.getElementById(id).textContent = barStr);
-      ['hero-chip-time', 'nav-chip-time'].forEach(id => document.getElementById(id).textContent = remStr);
-    }
-    updateLive();
-    setInterval(updateLive, 1000);
+        ["hero-chip-bar", "nav-chip-bar"].forEach(
+          (id) => (document.getElementById(id).textContent = barStr),
+        );
+        ["hero-chip-time", "nav-chip-time"].forEach(
+          (id) => (document.getElementById(id).textContent = remStr),
+        );
+      }
+      updateLive();
+      setInterval(updateLive, 1000);
 
-    // ── GSAP sticky bar animation ──────────────────────────
-    //
-    //  #bar-hero scrolls naturally with the page.
-    //  When its top edge hits the viewport top:
-    //    1. Snapshot bar-hero's rect (position + width)
-    //    2. Set #bar-nav to match that visual position instantly
-    //    3. Animate #bar-nav → full width (560px → 100vw, 14px radius → 0)
-    //    4. Fade #bar-hero out (now hidden behind the expanding nav)
-    //  On scroll back up: reverse.
+      // ── GSAP sticky bar animation ──────────────────────────
+      //
+      //  #bar-hero scrolls naturally with the page.
+      //  When its top edge hits the viewport top:
+      //    1. Snapshot bar-hero's rect (position + width)
+      //    2. Set #bar-nav to match that visual position instantly
+      //    3. Animate #bar-nav → full width (560px → 100vw, 14px radius → 0)
+      //    4. Fade #bar-hero out (now hidden behind the expanding nav)
+      //  On scroll back up: reverse.
 
-    const barHero = document.getElementById('bar-hero');
-    const barNav  = document.getElementById('bar-nav');
+      const barHero = document.getElementById("bar-hero");
+      const barNav = document.getElementById("bar-nav");
 
-    ScrollTrigger.create({
-      trigger: barHero,
-      start:   'top top',
-      onEnter: () => {
-        const rect = barHero.getBoundingClientRect();
+      ScrollTrigger.create({
+        trigger: barHero,
+        start: "top top",
+        onEnter: () => {
+          const rect = barHero.getBoundingClientRect();
 
-        // Match bar-nav to bar-hero's exact visual position
-        gsap.set(barNav, {
-          left:         rect.left,
-          width:        rect.width,
-          borderRadius: '14px',
-          boxShadow:    '0 2px 8px rgba(0,0,0,0.055), 0 8px 28px rgba(0,0,0,0.07)',
-          opacity:      1,
-          pointerEvents: 'auto',
-        });
+          // Match bar-nav to bar-hero's exact visual position
+          gsap.set(barNav, {
+            left: rect.left,
+            width: rect.width,
+            borderRadius: "14px",
+            boxShadow:
+              "0 2px 8px rgba(0,0,0,0.055), 0 8px 28px rgba(0,0,0,0.07)",
+            opacity: 1,
+            pointerEvents: "auto",
+          });
 
-        // Fade bar-hero out (nav is now in front)
-        gsap.to(barHero, { opacity: 0, duration: 0.12 });
+          // Fade bar-hero out (nav is now in front)
+          gsap.to(barHero, { opacity: 0, duration: 0.12 });
 
-        // Expand bar-nav to full viewport width
-        gsap.to(barNav, {
-          left:         0,
-          width:        '100vw',
-          borderRadius: 0,
-          boxShadow:    '0 1px 0 rgba(0,0,0,0.07)',
-          duration:     0.38,
-          ease:         'power2.out',
-        });
-      },
+          // Expand bar-nav to full viewport width
+          gsap.to(barNav, {
+            left: 0,
+            width: "100vw",
+            borderRadius: 0,
+            boxShadow: "0 1px 0 rgba(0,0,0,0.07)",
+            duration: 0.38,
+            ease: "power2.out",
+          });
+        },
 
-      onLeaveBack: () => {
-        const rect = barHero.getBoundingClientRect();
+        onLeaveBack: () => {
+          const rect = barHero.getBoundingClientRect();
 
-        // Shrink bar-nav back to hero bar size
-        gsap.to(barNav, {
-          left:         rect.left,
-          width:        rect.width,
-          borderRadius: '14px',
-          boxShadow:    '0 2px 8px rgba(0,0,0,0.055), 0 8px 28px rgba(0,0,0,0.07)',
-          duration:     0.24,
-          ease:         'power2.in',
-          onComplete: () => {
-            gsap.set(barNav, { opacity: 0, pointerEvents: 'none' });
-          },
-        });
+          // Shrink bar-nav back to hero bar size
+          gsap.to(barNav, {
+            left: rect.left,
+            width: rect.width,
+            borderRadius: "14px",
+            boxShadow:
+              "0 2px 8px rgba(0,0,0,0.055), 0 8px 28px rgba(0,0,0,0.07)",
+            duration: 0.24,
+            ease: "power2.in",
+            onComplete: () => {
+              gsap.set(barNav, { opacity: 0, pointerEvents: "none" });
+            },
+          });
 
-        // Fade bar-hero back in with a slight delay
-        gsap.to(barHero, { opacity: 1, duration: 0.2, delay: 0.14 });
-      },
-    });
+          // Fade bar-hero back in with a slight delay
+          gsap.to(barHero, { opacity: 1, duration: 0.2, delay: 0.14 });
+        },
+      });
 
-    // ── Scroll fade-in (sections) ──────────────────────────
-    const io = new IntersectionObserver(
-      entries => entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }),
-      { threshold: 0.12 }
-    );
-    document.querySelectorAll('.fade-in').forEach(el => io.observe(el));
+      // ── Scroll fade-in (sections) ──────────────────────────
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) e.target.classList.add("visible");
+          }),
+        { threshold: 0.12 },
+      );
+      document.querySelectorAll(".fade-in").forEach((el) => io.observe(el));
 
-    // ── Forms ──────────────────────────────────────────────
-    function handleSignup(e) {
-      e.preventDefault();
-      const email = e.target.querySelector('input[type=email]').value;
-      console.log('New signup:', email); // ← replace with Mailchimp endpoint
-      e.target.style.display = 'none';
-      document.getElementById('hero-success').style.display = 'block';
-    }
+      // ── Forms ──────────────────────────────────────────────
+      function handleSignup(e) {
+        e.preventDefault();
+        const email = e.target.querySelector("input[type=email]").value;
+        console.log("New signup:", email); // ← replace with Mailchimp endpoint
+        e.target.style.display = "none";
+        document.getElementById("hero-success").style.display = "block";
+      }
 
-    function handleSuggest(e) {
-      e.preventDefault();
-      const idea  = e.target.querySelector('textarea').value;
-      const email = e.target.querySelector('input[type=email]').value;
-      console.log('Feature suggestion:', { idea, email }); // ← replace with backend/Tally
-      e.target.style.display = 'none';
-      document.getElementById('suggest-success').style.display = 'block';
-    }
-  </script>
-</body>
+      function handleSuggest(e) {
+        e.preventDefault();
+        const idea = e.target.querySelector("textarea").value;
+        const email = e.target.querySelector("input[type=email]").value;
+        console.log("Feature suggestion:", { idea, email }); // ← replace with backend/Tally
+        e.target.style.display = "none";
+        document.getElementById("suggest-success").style.display = "block";
+      }
+    </script>
+  </body>
 </html>
